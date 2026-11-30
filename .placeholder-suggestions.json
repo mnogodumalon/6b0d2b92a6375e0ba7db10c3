@@ -1,0 +1,45 @@
+{
+  "BesitzerDialog.tsx": {
+    "besitzer_firstname": "z. B. Anna",
+    "besitzer_lastname": "z. B. Müller",
+    "email": "z. B. anna.mueller@beispiel.de",
+    "strasse": "z. B. Hauptstraße",
+    "hausnummer": "z. B. 12a",
+    "plz": "z. B. 80331",
+    "ort": "z. B. München",
+    "notfall_firstname": "z. B. Peter",
+    "notfall_lastname": "z. B. Schmidt",
+    "bemerkungen": "Besonderheiten zum Besitzer"
+  },
+  "HundeDialog.tsx": {
+    "hundename": "z. B. Bruno",
+    "rasse": "z. B. Labrador",
+    "geburtsdatum": "Wann wurde der Hund geboren?",
+    "gewicht": "z. B. 25",
+    "impfdatum": "Wann war die Impfung?",
+    "futterhinweise": "Futtermenge, Unverträglichkeiten",
+    "medikamente": "Ein Medikament pro Zeile",
+    "tierarzt": "z. B. Dr. Meier, 030 123456",
+    "besonderheiten": "Was sollten wir wissen?",
+    "besitzer": "Welcher Besitzer?"
+  },
+  "AufenthalteDialog.tsx": {
+    "hund": "Welcher Hund?",
+    "anreise": "Wann reist der Hund an?",
+    "abreise": "Wann wird er abgeholt?",
+    "betreuungshinweise": "Futter, Medikamente, Besonderheiten",
+    "portraet_titel": "z. B. Ein Tag am See",
+    "geschichten": "Was hat der Hund erlebt?",
+    "vorkommnisse": "Was ist Wichtiges passiert?"
+  },
+  "ReservierungsanfragenDialog.tsx": {
+    "anfrage_firstname": "z. B. Anna",
+    "anfrage_lastname": "z. B. Müller",
+    "anfrage_email": "z. B. anna@beispiel.de",
+    "hundename": "z. B. Bruno",
+    "hunderasse": "z. B. Labrador",
+    "wunsch_anreise": "Wann soll die Anreise sein?",
+    "wunsch_abreise": "Wann soll die Abreise sein?",
+    "nachricht": "Besondere Wünsche oder Hinweise"
+  }
+}

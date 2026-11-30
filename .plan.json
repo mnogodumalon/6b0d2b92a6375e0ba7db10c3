@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Du verwaltest in der Anwendung Besitzer und ihre Hunde und planst die Aufenthalte der Gäste. Zu jedem Aufenthalt erstellst du ein Porträt mit Titel, Foto, Stimmung und kleinen Geschichten für die Besitzer und gibst es frei. Auf der Website sehen Interessenten, welche Zeiträume frei sind, und stellen eine Reservierungsanfrage, die bei dir als neue Anfrage landet. Jeden Montag bekommst du per E-Mail einen PDF-Bericht über die wichtigen Ereignisse der letzten Woche.",
+    "outside_users": [
+      {
+        "who": "Interessenten",
+        "does": "sehen freie Zeiträume und stellen eine Reservierungsanfrage"
+      }
+    ],
+    "roles": [
+      "Inhaber der Hundepension",
+      "Mitarbeiter der Pension"
+    ],
+    "main_tasks": [
+      "Besitzer und Hunde anlegen und pflegen",
+      "Aufenthalte planen",
+      "Aufenthaltsporträt mit Foto und Geschichten erstellen",
+      "Reservierungsanfragen prüfen und beantworten",
+      "Wöchentlicher Bericht über wichtige Vorkommnisse"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Inhaber der Hundepension",
+        "role": "administrator",
+        "apps": [
+          "besitzer",
+          "hunde",
+          "aufenthalte",
+          "reservierungsanfragen"
+        ]
+      },
+      {
+        "persona": "Mitarbeiter der Pension",
+        "role": "datenverarbeitung",
+        "apps": [
+          "besitzer",
+          "hunde",
+          "aufenthalte",
+          "reservierungsanfragen"
+        ]
+      }
+    ],
+    "wish_kind": "plain",
+    "wish_signals": []
+  },
+  "flows": [
+    {
+      "slug": "aufenthalt-planen",
+      "label": {
+        "de": "Aufenthalt planen",
+        "en": "Plan a stay"
+      },
+      "description": "Einen Hund auswählen und einen Aufenthalt mit Anreise und Abreise anlegen, ohne dass sich Zeiträume bei demselben Hund überschneiden.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "aufenthalte",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "hund": "picked",
+            "anreise": "user",
+            "abreise": "user",
+            "status": "fixed:geplant",
+            "betreuungshinweise": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [
+        "aufenthalte.abreise",
+        "aufenthalte.anreise"
+      ],
+      "brief": "# Flow `aufenthalt-planen` — Aufenthalt planen\nEinen Hund auswählen und einen Aufenthalt mit Anreise und Abreise anlegen, ohne dass sich Zeiträume bei demselben Hund überschneiden.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAufenthaltPlanenFlow } from '@/lib/journey/flows/AufenthaltPlanen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: hund), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Hund aus der Liste wählen\n2. Anreise und Abreise eintragen\n3. Betreuungshinweise ergänzen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `aufenthalte`:\n    - `hund`: from the record the user picks in this flow\n    - `anreise`: the user enters it (bind it through the layer: form.field/…) — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `aufenthaltsstatus-fortschreiben` → `status` cannot be built without it\n    - `abreise`: the user enters it (bind it through the layer: form.field/…) — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `aufenthaltsstatus-fortschreiben` → `status` cannot be built without it\n    - `status`: fixed value `geplant` — set it in the plan step's values, never ask\n    - `betreuungshinweise`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `hunde` columns hundename, rasse, besitzer, impfstatus_ok\n\n## Checks BEFORE the write (block the submit with the message when they fail)\n- no_overlap (from=`aufenthalte.anreise`, to=`aufenthalte.abreise`, resource=`aufenthalte.hund`, status=`aufenthalte.status`, free=`abgeschlossen,storniert`) — message: „Dieser Hund hat im gewählten Zeitraum bereits einen Aufenthalt.“\n\n## Success page\n- shows: `aufenthalte.hund`, `aufenthalte.anreise`, `aufenthalte.abreise`\n- next flows to offer: `aufenthaltsportraet-erstellen`\n\n## Never write these — another flow or a tool owns them\n- `besitzer.besitzer_firstname` (owner: intent `gast-anlegen`)\n- `besitzer.besitzer_lastname` (owner: intent `gast-anlegen`)\n- `besitzer.email` (owner: intent `gast-anlegen`)\n- `besitzer.telefon` (owner: intent `gast-anlegen`)\n- `besitzer.strasse` (owner: intent `gast-anlegen`)\n- `besitzer.hausnummer` (owner: intent `gast-anlegen`)\n- `besitzer.plz` (owner: intent `gast-anlegen`)\n- `besitzer.ort` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_firstname` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_lastname` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_telefon` (owner: intent `gast-anlegen`)\n- `hunde.hundename` (owner: intent `gast-anlegen`)\n- `hunde.rasse` (owner: intent `gast-anlegen`)\n- `hunde.geschlecht` (owner: intent `gast-anlegen`)\n- `hunde.geburtsdatum` (owner: intent `gast-anlegen`)\n- `hunde.gewicht` (owner: intent `gast-anlegen`)\n- `hunde.impfstatus_ok` (owner: intent `gast-anlegen`)\n- `hunde.impfdatum` (owner: intent `gast-anlegen`)\n- `hunde.futterhinweise` (owner: intent `gast-anlegen`)\n- `hunde.medikamente` (owner: intent `gast-anlegen`)\n- `hunde.vertraeglichkeit` (owner: intent `gast-anlegen`)\n- `hunde.besitzer` (owner: intent `gast-anlegen`)\n- `aufenthalte.portraet_titel` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.portraet_foto` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.stimmung` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.geschichten` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.vorkommnisse` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.portraet_freigegeben` (owner: intent `aufenthaltsportraet-erstellen`)\n- `reservierungsanfragen.bearbeitungsstatus` (owner: intent `anfrage-bearbeiten`)\n"
+    },
+    {
+      "slug": "gast-anlegen",
+      "label": {
+        "de": "Neuen Gast aufnehmen",
+        "en": "Register a new guest"
+      },
+      "description": "Besitzer und Hund zusammen anlegen, damit der Hund sofort dem Besitzer zugeordnet ist.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "besitzer",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "besitzer_firstname": "user",
+            "besitzer_lastname": "user",
+            "email": "user",
+            "telefon": "user",
+            "strasse": "user",
+            "hausnummer": "user",
+            "plz": "user",
+            "ort": "user",
+            "notfall_firstname": "user",
+            "notfall_lastname": "user",
+            "notfall_telefon": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "hunde",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "hundename": "user",
+            "rasse": "user",
+            "geschlecht": "user",
+            "geburtsdatum": "user",
+            "gewicht": "user",
+            "impfstatus_ok": "user",
+            "impfdatum": "user",
+            "futterhinweise": "user",
+            "medikamente": "user",
+            "vertraeglichkeit": "user",
+            "besitzer": "picked"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `gast-anlegen` — Neuen Gast aufnehmen\nBesitzer und Hund zusammen anlegen, damit der Hund sofort dem Besitzer zugeordnet ist.\n\n## Your hook — import it, never rebuild what it owns\n`import { useGastAnlegenFlow } from '@/lib/journey/flows/GastAnlegen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: besitzer), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Besitzerdaten und Notfallkontakt erfassen\n2. Daten des Hundes mit Impfstatus und Hinweisen erfassen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `besitzer`:\n    - `besitzer_firstname`: the user enters it (bind it through the layer: form.field/…)\n    - `besitzer_lastname`: the user enters it (bind it through the layer: form.field/…)\n    - `email`: the user enters it (bind it through the layer: form.field/…)\n    - `telefon`: the user enters it (bind it through the layer: form.field/…)\n    - `strasse`: the user enters it (bind it through the layer: form.field/…)\n    - `hausnummer`: the user enters it (bind it through the layer: form.field/…)\n    - `plz`: the user enters it (bind it through the layer: form.field/…)\n    - `ort`: the user enters it (bind it through the layer: form.field/…)\n    - `notfall_firstname`: the user enters it (bind it through the layer: form.field/…)\n    - `notfall_lastname`: the user enters it (bind it through the layer: form.field/…)\n    - `notfall_telefon`: the user enters it (bind it through the layer: form.field/…)\n- creates `hunde`:\n    - `hundename`: the user enters it (bind it through the layer: form.field/…)\n    - `rasse`: the user enters it (bind it through the layer: form.field/…)\n    - `geschlecht`: the user enters it (bind it through the layer: form.field/…)\n    - `geburtsdatum`: the user enters it (bind it through the layer: form.field/…)\n    - `gewicht`: the user enters it (bind it through the layer: form.field/…)\n    - `impfstatus_ok`: the user enters it (bind it through the layer: form.field/…)\n    - `impfdatum`: the user enters it (bind it through the layer: form.field/…)\n    - `futterhinweise`: the user enters it (bind it through the layer: form.field/…)\n    - `medikamente`: the user enters it (bind it through the layer: form.field/…)\n    - `vertraeglichkeit`: the user enters it (bind it through the layer: form.field/…)\n    - `besitzer`: from the record the user picks in this flow\n\n## Success page\n- shows: `hunde.hundename`, `hunde.besitzer`\n- next flows to offer: `aufenthalt-planen`\n\n## Never write these — another flow or a tool owns them\n- `aufenthalte.hund` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.anreise` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.abreise` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.status` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.betreuungshinweise` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.portraet_titel` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.portraet_foto` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.stimmung` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.geschichten` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.vorkommnisse` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.portraet_freigegeben` (owner: intent `aufenthaltsportraet-erstellen`)\n- `reservierungsanfragen.bearbeitungsstatus` (owner: intent `anfrage-bearbeiten`)\n"
+    },
+    {
+      "slug": "aufenthaltsportraet-erstellen",
+      "label": {
+        "de": "Aufenthaltsporträt erstellen",
+        "en": "Create stay portrait"
+      },
+      "description": "Für einen Aufenthalt Titel, Foto, Stimmung und kleine Geschichten für die Besitzer erfassen und das Porträt freigeben.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "aufenthalte",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "portraet_titel": "user",
+            "portraet_foto": "user",
+            "stimmung": "user",
+            "geschichten": "user",
+            "vorkommnisse": "user",
+            "portraet_freigegeben": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `aufenthaltsportraet-erstellen` — Aufenthaltsporträt erstellen\nFür einen Aufenthalt Titel, Foto, Stimmung und kleine Geschichten für die Besitzer erfassen und das Porträt freigeben.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAufenthaltsportraetErstellenFlow } from '@/lib/journey/flows/AufenthaltsportraetErstellen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `aufenthalte`: `{...flow.picks.aufenthalte.select} {...flow.pick('aufenthalte')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Aufenthalt auswählen\n2. Titel, Foto, Stimmung und Geschichten eintragen\n3. Wichtige Vorkommnisse notieren\n4. Porträt für den Besitzer freigeben\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `aufenthalte`:\n    - `portraet_titel`: the user enters it (bind it through the layer: form.field/…)\n    - `portraet_foto`: the user enters it (bind it through the layer: form.field/…)\n    - `stimmung`: the user enters it (bind it through the layer: form.field/…)\n    - `geschichten`: the user enters it (bind it through the layer: form.field/…)\n    - `vorkommnisse`: the user enters it (bind it through the layer: form.field/…)\n    - `portraet_freigegeben`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `aufenthalte` columns hund, anreise, abreise, status, portraet_titel\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Speichern“ sets portraet_freigegeben=false; „Speichern und freigeben“ sets portraet_freigegeben=true\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Freigabe zurücknehmen“ sets portraet_freigegeben=false\n- shows: `aufenthalte.portraet_titel`, `aufenthalte.portraet_freigegeben`\n\n## Never write these — another flow or a tool owns them\n- `aufenthalte.hund` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.anreise` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.abreise` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.status` (owner: intent `aufenthalt-planen`)\n- `aufenthalte.betreuungshinweise` (owner: intent `aufenthalt-planen`)\n- `besitzer.besitzer_firstname` (owner: intent `gast-anlegen`)\n- `besitzer.besitzer_lastname` (owner: intent `gast-anlegen`)\n- `besitzer.email` (owner: intent `gast-anlegen`)\n- `besitzer.telefon` (owner: intent `gast-anlegen`)\n- `besitzer.strasse` (owner: intent `gast-anlegen`)\n- `besitzer.hausnummer` (owner: intent `gast-anlegen`)\n- `besitzer.plz` (owner: intent `gast-anlegen`)\n- `besitzer.ort` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_firstname` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_lastname` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_telefon` (owner: intent `gast-anlegen`)\n- `hunde.hundename` (owner: intent `gast-anlegen`)\n- `hunde.rasse` (owner: intent `gast-anlegen`)\n- `hunde.geschlecht` (owner: intent `gast-anlegen`)\n- `hunde.geburtsdatum` (owner: intent `gast-anlegen`)\n- `hunde.gewicht` (owner: intent `gast-anlegen`)\n- `hunde.impfstatus_ok` (owner: intent `gast-anlegen`)\n- `hunde.impfdatum` (owner: intent `gast-anlegen`)\n- `hunde.futterhinweise` (owner: intent `gast-anlegen`)\n- `hunde.medikamente` (owner: intent `gast-anlegen`)\n- `hunde.vertraeglichkeit` (owner: intent `gast-anlegen`)\n- `hunde.besitzer` (owner: intent `gast-anlegen`)\n- `reservierungsanfragen.bearbeitungsstatus` (owner: intent `anfrage-bearbeiten`)\n"
+    },
+    {
+      "slug": "anfrage-bearbeiten",
+      "label": {
+        "de": "Reservierungsanfrage entscheiden",
+        "en": "Decide on a reservation request"
+      },
+      "description": "Eine neue Anfrage prüfen und bestätigen oder ablehnen, bei Bestätigung den Aufenthalt für den Hund anlegen.",
+      "priority": "nice",
+      "writes": [
+        {
+          "entity": "reservierungsanfragen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "bearbeitungsstatus": "fixed:bestaetigt"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "aufenthalte",
+          "op": "create",
+          "when": "optional",
+          "fields": {
+            "hund": "picked",
+            "anreise": "user:from_pick:reservierungsanfragen.wunsch_anreise",
+            "abreise": "user:from_pick:reservierungsanfragen.wunsch_abreise",
+            "status": "fixed:geplant"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [
+        "aufenthalte.abreise",
+        "aufenthalte.anreise"
+      ],
+      "brief": "# Flow `anfrage-bearbeiten` — Reservierungsanfrage entscheiden\nEine neue Anfrage prüfen und bestätigen oder ablehnen, bei Bestätigung den Aufenthalt für den Hund anlegen.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAnfrageBearbeitenFlow } from '@/lib/journey/flows/AnfrageBearbeiten';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: hund), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `reservierungsanfragen`: `{...flow.picks.reservierungsanfragen.select} {...flow.pick('reservierungsanfragen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offene Anfrage auswählen\n2. Hund des Besitzers wählen\n3. Anreise und Abreise prüfen und übernehmen\n4. Anfrage bestätigen oder ablehnen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `reservierungsanfragen`:\n    - `bearbeitungsstatus`: fixed value `bestaetigt` — set it in the plan step's values, never ask\n- creates `aufenthalte` (only when the flow needs it):\n    - `hund`: from the record the user picks in this flow\n    - `anreise`: prefilled from the picked record's `reservierungsanfragen.wunsch_anreise` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `aufenthaltsstatus-fortschreiben` → `status` cannot be built without it\n    - `abreise`: prefilled from the picked record's `reservierungsanfragen.wunsch_abreise` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `aufenthaltsstatus-fortschreiben` → `status` cannot be built without it\n    - `status`: fixed value `geplant` — set it in the plan step's values, never ask\n\n## Reads\n- `reservierungsanfragen` columns anfrage_firstname, anfrage_lastname, hundename, wunsch_anreise, wunsch_abreise, nachricht\n- `hunde` columns hundename, besitzer\n\n## Checks BEFORE the write (block the submit with the message when they fail)\n- no_overlap (from=`aufenthalte.anreise`, to=`aufenthalte.abreise`, resource=`aufenthalte.hund`, status=`aufenthalte.status`, free=`abgeschlossen,storniert`) — message: „Dieser Hund hat im gewählten Zeitraum bereits einen Aufenthalt.“\n- no_overlap (from=`aufenthalte.anreise`, to=`aufenthalte.abreise`, resource=`aufenthalte.hund`, status=`aufenthalte.status`, free=`abgeschlossen,storniert`) — message: „Dieser Hund hat im gewünschten Zeitraum bereits einen Aufenthalt.“\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Entscheidung zurücknehmen“ sets bearbeitungsstatus=in_pruefung\n- shows: `reservierungsanfragen.bearbeitungsstatus`\n\n## Never write these — another flow or a tool owns them\n- `aufenthalte.betreuungshinweise` (owner: intent `aufenthalt-planen`)\n- `besitzer.besitzer_firstname` (owner: intent `gast-anlegen`)\n- `besitzer.besitzer_lastname` (owner: intent `gast-anlegen`)\n- `besitzer.email` (owner: intent `gast-anlegen`)\n- `besitzer.telefon` (owner: intent `gast-anlegen`)\n- `besitzer.strasse` (owner: intent `gast-anlegen`)\n- `besitzer.hausnummer` (owner: intent `gast-anlegen`)\n- `besitzer.plz` (owner: intent `gast-anlegen`)\n- `besitzer.ort` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_firstname` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_lastname` (owner: intent `gast-anlegen`)\n- `besitzer.notfall_telefon` (owner: intent `gast-anlegen`)\n- `hunde.hundename` (owner: intent `gast-anlegen`)\n- `hunde.rasse` (owner: intent `gast-anlegen`)\n- `hunde.geschlecht` (owner: intent `gast-anlegen`)\n- `hunde.geburtsdatum` (owner: intent `gast-anlegen`)\n- `hunde.gewicht` (owner: intent `gast-anlegen`)\n- `hunde.impfstatus_ok` (owner: intent `gast-anlegen`)\n- `hunde.impfdatum` (owner: intent `gast-anlegen`)\n- `hunde.futterhinweise` (owner: intent `gast-anlegen`)\n- `hunde.medikamente` (owner: intent `gast-anlegen`)\n- `hunde.vertraeglichkeit` (owner: intent `gast-anlegen`)\n- `hunde.besitzer` (owner: intent `gast-anlegen`)\n- `aufenthalte.portraet_titel` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.portraet_foto` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.stimmung` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.geschichten` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.vorkommnisse` (owner: intent `aufenthaltsportraet-erstellen`)\n- `aufenthalte.portraet_freigegeben` (owner: intent `aufenthaltsportraet-erstellen`)\n"
+    }
+  ],
+  "public_pages": [
+    {
+      "slug": "reservierungsanfrage",
+      "purpose": "Interessenten sehen, welche Zeiträume bereits belegt und welche frei sind (nur Anreise und Abreise, ohne Daten von Hunden oder Besitzern), und stellen eine Reservierungsanfrage mit Kontaktdaten, Hund und Wunschzeitraum.",
+      "designed": false,
+      "publish": false,
+      "lists": [
+        {
+          "entity": "aufenthalte",
+          "columns": [
+            "anreise",
+            "abreise",
+            "hund",
+            "status"
+          ],
+          "filter": {
+            "mode": "all",
+            "conditions": [
+              {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "geplant",
+                  "aktiv"
+                ]
+              },
+              {
+                "field": "abreise",
+                "op": "gte",
+                "value": {
+                  "rel": "today"
+                }
+              }
+            ]
+          },
+          "max_records": null
+        }
+      ],
+      "creates": [
+        {
+          "entity": "reservierungsanfragen",
+          "fields": {
+            "anfrage_firstname": "user",
+            "anfrage_lastname": "user",
+            "anfrage_email": "user",
+            "anfrage_telefon": "user",
+            "hundename": "user",
+            "hunderasse": "user",
+            "wunsch_anreise": "user",
+            "wunsch_abreise": "user",
+            "nachricht": "user"
+          },
+          "fixed": {
+            "bearbeitungsstatus": "neu"
+          }
+        }
+      ],
+      "visitor_fields": [],
+      "page_sets": [],
+      "record_key": {},
+      "editable": {},
+      "edit_own": false,
+      "link_param": null,
+      "door_per_record": null,
+      "vote": null,
+      "entry": null,
+      "brief": "# Public page `reservierungsanfrage`\nInteressenten sehen, welche Zeiträume bereits belegt und welche frei sind (nur Anreise und Abreise, ohne Daten von Hunden oder Besitzern), und stellen eine Reservierungsanfrage mit Kontaktdaten, Hund und Wunschzeitraum.\n\n## Lists (declare exactly these in the surface)\n- `aufenthalte`: columns `anreise`, `abreise`, `hund`, `status`, filter {\"mode\": \"all\", \"conditions\": [{\"field\": \"status\", \"op\": \"in\", \"value\": [\"geplant\", \"aktiv\"]}, {\"field\": \"abreise\", \"op\": \"gte\", \"value\": {\"rel\": \"today\"}}]}\n\n## Creates (declare exactly these in the surface)\n- `reservierungsanfragen`: visitor fields `anfrage_firstname`, `anfrage_lastname`, `anfrage_email`, `anfrage_telefon`, `hundename`, `hunderasse`, `wunsch_anreise`, `wunsch_abreise`, `nachricht`; preset_fields {\"bearbeitungsstatus\": \"neu\"}\n\n## Availability — mechanical, write nothing for it\nA picker (`useRecordSearch`) never offers a record another record already takes (a booked slot) — the layer leaves it out. To SHOW booked periods, call `useOccupancy(port, '<entity>')` and hand `blocked` to AvailabilityRangePicker; the integration gives the page exactly that read (dates or the reference, never who booked). Never declare a list of bookings with names or contacts to work availability out yourself.\n\nPublish: never from here — every page starts as a draft; the owner publishes it under Verwaltung → Öffentliche Seiten after the build\n"
+    }
+  ],
+  "tools": [
+    {
+      "id": "wochenbericht-senden",
+      "purpose": "Jeden Montag wird aus den Aufenthalten der letzten Woche mit Eintrag bei Wichtige Vorkommnisse ein PDF-Bericht erzeugt und als App-Datei gespeichert. Danach geht eine Zusammenfassungsmail mit Verweis auf die Datei an den Inhaber (Schlüsselinhaber). Es ist eine Mail pro Lauf."
+    },
+    {
+      "id": "aufenthaltsstatus-fortschreiben",
+      "purpose": "Täglich wird der Status der Aufenthalte angepasst: Geplante Aufenthalte, deren Anreise erreicht ist, werden aktiv. Aktive Aufenthalte, deren Abreise vorbei ist, werden abgeschlossen. Stornierte bleiben unberührt."
+    }
+  ],
+  "covered_by_platform": [
+    {
+      "wish": "Besitzer und Hunde verwalten",
+      "feature": "record_form"
+    },
+    {
+      "wish": "Besitzer, Hunde und Aufenthalte durchsuchen und filtern",
+      "feature": "search_filter"
+    }
+  ],
+  "ownership": {
+    "aufenthalte": {
+      "hund": "intent:anfrage-bearbeiten",
+      "anreise": "intent:anfrage-bearbeiten",
+      "abreise": "intent:anfrage-bearbeiten",
+      "status": "tool:aufenthaltsstatus-fortschreiben",
+      "betreuungshinweise": "intent:aufenthalt-planen",
+      "portraet_titel": "intent:aufenthaltsportraet-erstellen",
+      "portraet_foto": "intent:aufenthaltsportraet-erstellen",
+      "stimmung": "intent:aufenthaltsportraet-erstellen",
+      "geschichten": "intent:aufenthaltsportraet-erstellen",
+      "vorkommnisse": "intent:aufenthaltsportraet-erstellen",
+      "portraet_freigegeben": "intent:aufenthaltsportraet-erstellen"
+    },
+    "besitzer": {
+      "besitzer_firstname": "intent:gast-anlegen",
+      "besitzer_lastname": "intent:gast-anlegen",
+      "email": "intent:gast-anlegen",
+      "telefon": "intent:gast-anlegen",
+      "strasse": "intent:gast-anlegen",
+      "hausnummer": "intent:gast-anlegen",
+      "plz": "intent:gast-anlegen",
+      "ort": "intent:gast-anlegen",
+      "notfall_firstname": "intent:gast-anlegen",
+      "notfall_lastname": "intent:gast-anlegen",
+      "notfall_telefon": "intent:gast-anlegen"
+    },
+    "hunde": {
+      "hundename": "intent:gast-anlegen",
+      "rasse": "intent:gast-anlegen",
+      "geschlecht": "intent:gast-anlegen",
+      "geburtsdatum": "intent:gast-anlegen",
+      "gewicht": "intent:gast-anlegen",
+      "impfstatus_ok": "intent:gast-anlegen",
+      "impfdatum": "intent:gast-anlegen",
+      "futterhinweise": "intent:gast-anlegen",
+      "medikamente": "intent:gast-anlegen",
+      "vertraeglichkeit": "intent:gast-anlegen",
+      "besitzer": "intent:gast-anlegen"
+    },
+    "reservierungsanfragen": {
+      "bearbeitungsstatus": "intent:anfrage-bearbeiten"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Aufenthalte der nächsten Tage: Anreisen und Abreisen",
+      "Aktive Gäste heute",
+      "Neue Reservierungsanfragen",
+      "Porträts, die noch nicht freigegeben sind",
+      "Belegung der kommenden Wochen"
+    ],
+    "hints": [
+      "Anfragen mit Status Neu zuerst zeigen",
+      "Aufenthalte nach Anreise sortieren"
+    ],
+    "views": [],
+    "writes": [
+      {
+        "entity": "aufenthalte",
+        "fields": [
+          "anreise",
+          "abreise"
+        ],
+        "how": "drag",
+        "rule": ""
+      }
+    ],
+    "wishes": []
+  }
+}
