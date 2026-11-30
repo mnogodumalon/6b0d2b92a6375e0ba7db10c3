@@ -20,6 +20,7 @@
 import type { ComponentType } from 'react';
 
 // <custom:intent-imports>
+import { IconCalendarPlus, IconDog, IconCamera, IconMailCheck } from '@tabler/icons-react';
 // </custom:intent-imports>
 
 export interface IntentLink {
@@ -42,6 +43,10 @@ export interface IntentLink {
 
 export const INTENTS: IntentLink[] = [
   // <custom:intents>
+  { path: '/intents/aufenthalt-planen', label: { de: 'Aufenthalt planen', en: 'Plan a stay' }, icon: IconCalendarPlus, description: 'Hund wählen und Aufenthalt mit Anreise und Abreise anlegen' },
+  { path: '/intents/gast-anlegen', label: { de: 'Neuen Gast aufnehmen', en: 'Register a new guest' }, icon: IconDog, description: 'Besitzer und Hund zusammen anlegen' },
+  { path: '/intents/aufenthaltsportraet-erstellen', label: { de: 'Aufenthaltsporträt erstellen', en: 'Create stay portrait' }, icon: IconCamera, description: 'Porträt mit Foto, Stimmung und Geschichten erstellen und freigeben' },
+  { path: '/intents/anfrage-bearbeiten', label: { de: 'Reservierungsanfrage entscheiden', en: 'Decide on a reservation request' }, icon: IconMailCheck, description: 'Anfrage bestätigen oder ablehnen und Aufenthalt anlegen' },
   // </custom:intents>
 ];
 
@@ -52,7 +57,7 @@ export const INTENTS: IntentLink[] = [
  * purpose — a scaffold update resets it to false (self-healing if Phase 2
  * never ran).
  */
-export const INTENTS_PENDING = true;
+export const INTENTS_PENDING = false;
 
 /**
  * When the Phase-1 bundle was deployed (ISO, set by the service together with

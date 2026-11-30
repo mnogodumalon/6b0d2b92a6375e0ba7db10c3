@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "slug": "reservierungsanfrage",
+      "component": "Reservierungsanfrage",
+      "title": "Reservierungsanfrage",
+      "endpoints": [
+        {
+          "entity": "aufenthalte",
+          "op": "list",
+          "fields": [
+            "anreise",
+            "abreise",
+            "hund",
+            "status"
+          ],
+          "scope": "r.v_status in ['geplant', 'aktiv'] and r.v_abreise >= today()",
+          "scope_description": "zeigt nur geplante und aktive Aufenthalte, die noch nicht beendet sind (nur Anreise und Abreise)",
+          "max_records": 500
+        },
+        {
+          "entity": "reservierungsanfragen",
+          "op": "create",
+          "fields": [
+            "anfrage_firstname",
+            "anfrage_lastname",
+            "anfrage_email",
+            "anfrage_telefon",
+            "hundename",
+            "hunderasse",
+            "wunsch_anreise",
+            "wunsch_abreise",
+            "nachricht"
+          ],
+          "preset_fields": {
+            "bearbeitungsstatus": "neu"
+          }
+        }
+      ]
+    }
+  ]
+}
